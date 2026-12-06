@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Даём нейросети инструменты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;family=Unbounded:wght@500;700&amp;display=swap">
+<style>
+:root{--bg:#EDF2F7;--surface:#fff;--ink:#15233A;--muted:#5E6B80;--line:#D9E2EC;--accent:#1E8FC7;--accent-soft:#DCEBF7;--amber-soft:#FCEFD6;--add:#DDF3E6;--code-bg:#F6F8FB;--font-body:"Golos Text",system-ui,sans-serif;--font-display:"Unbounded","Golos Text",sans-serif;--font-mono:"JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--font-body)}
+.wrap{max-width:900px;margin:0 auto;padding:36px 16px 56px}
+.eyebrow{font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 6px}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0 0 10px}
+.lead{color:var(--muted);max-width:65ch;margin:0}
+.legend{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:20px 0;font-size:15px}
+.legend p{margin:0 0 8px}
+.legend p:last-child{margin:0}
+code,kbd{font-family:var(--font-mono);font-size:.9em;background:var(--code-bg);border:1px solid var(--line);border-radius:5px;padding:0 .3em;overflow-wrap:anywhere}
+.task{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0}
+.task-head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.task-num{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--font-display);background:var(--accent-soft);color:var(--accent)}
+.task-head h2{font-size:19px;line-height:1.3;margin:6px 0 0;flex:1;min-width:200px}
+.done{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);white-space:nowrap;cursor:pointer}
+.done input{width:18px;height:18px;accent-color:#2E9A63}
+.theory{background:#F3F0FF;border-left:4px solid #6C4CF5;border-radius:0 12px 12px 0;padding:12px 16px;margin:14px 0}
+.theory-label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6C4CF5;margin-bottom:6px}
+.theory p,.theory ul{margin:0 0 6px}
+.theory ul{padding-left:22px}
+.theory li{margin:2px 0}
+.task p{margin:8px 0;max-width:70ch}
+.task ol,.task ul{margin:8px 0;padding-left:22px;max-width:70ch}
+.code{background:var(--code-bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:12px 0}
+.code-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font:13px var(--font-mono);color:#6C7A91;flex-wrap:wrap}
+.code-bar .file{margin-right:auto}
+.copy-btn{font:600 13px var(--font-body);background:#fff;border:1px solid var(--line);border-radius:7px;padding:4px 10px;cursor:pointer}
+.copy-btn:hover{background:#EAF1F8}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font:15px/1.6 var(--font-mono);tab-size:4}
+.add{background:var(--add);box-shadow:-16px 0 0 var(--add),16px 0 0 var(--add)}
+.callout{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:15px}
+.callout.warn{background:var(--amber-soft)}
+.callout.info{background:var(--accent-soft)}
+details.hint{border:1px dashed var(--line);border-radius:12px;padding:10px 14px;margin:12px 0}
+details.hint summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+@media(max-width:720px){.task{padding:16px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+<p class="eyebrow"></p>
+<h1>Даём нейросети инструменты</h1>
+<p class="lead">В предыдущей работе отправляли вопрос модели POST-запросом. Теперь дадим модели инструменты: сделаем страницу, где она отвечает на вопросы и, когда ей нужна погода, сама просит вызвать нашу функцию.</p>
+</header>
+
+<div class="legend">
+<p><b>Что понадобится:</b> API-ключ OpenRouter — длинная строка, которая начинается с <code>sk-or-v1-</code>.</p>
+<p><b></b>После каждого задания сохраняйте файл (Ctrl+S) и обновляйте страницу (F5). Если что-то не работает, загляните в раздел «Если что-то пошло не так» в конце.</p>
+</div>
+<article class="task" id="t1">
+<div class="task-head"><div class="task-num">1</div><h2>Разметка страницы</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<p>Создайте новую папку, например <code>assistant</code>, и три файла в ней: <code>assistant.html</code>, <code>style.css</code>, <code>script.js</code>. В <code>assistant.html</code> вставьте разметку:</p>
+<div class="code"><div class="code-bar"><span class="file">assistant.html</span><button class="copy-btn">Скопировать</button></div><pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Ассистент с погодой&lt;/title&gt;
+  &lt;link rel="stylesheet" href="style.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="wrap"&gt;
+    &lt;h1&gt;Ассистент с погодой&lt;/h1&gt;
+    &lt;p class="note"&gt;Спросите что-нибудь — модель сама решит, когда ей нужна погода.&lt;/p&gt;
+    &lt;div class="panel"&gt;
+      &lt;input id="questionInput" type="text" placeholder="Например: какая погода в Минске?"&gt;
+      &lt;button id="askBtn"&gt;Спросить&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div id="answerResult"&gt;&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;script src="script.js"&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<p>Три элемента с <code>id</code> понадобятся скрипту: поле ввода <code>questionInput</code>, кнопка <code>askBtn</code> и блок для ответа <code>answerResult</code>.</p>
+</article>
+<article class="task" id="t2">
+<div class="task-head"><div class="task-num">2</div><h2>Стили</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<p>В <code>style.css</code> вставьте стили:</p>
+<div class="code"><div class="code-bar"><span class="file">style.css</span><button class="copy-btn">Скопировать</button></div><pre><code>* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Golos Text", Arial, sans-serif;
+  background: #EDF2F7;
+  color: #15233A;
+}
+
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.note {
+  color: #5E6B80;
+  margin-bottom: 20px;
+}
+
+.panel {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.panel input {
+  flex: 1;
+  padding: 10px 12px;
+  border: 1px solid #D9E2EC;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.panel button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #1E8FC7;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.result-info {
+  background: #fff;
+  border: 1px solid #D9E2EC;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+.model-note {
+  color: #5E6B80;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.loading {
+  color: #5E6B80;
+}
+
+.error {
+  color: #CF4A37;
+  background: #FBE3DF;
+  border: 1px solid #CF4A37;
+  border-radius: 12px;
+  padding: 16px;
+}</code></pre></div>
+<p>Откройте <code>assistant.html</code>: появятся заголовок, поле и кнопка в одной строке. Кнопка пока ничего не делает.</p>
+</article>
+<article class="task" id="t3">
+<div class="task-head"><div class="task-num">3</div><h2>Начало script.js: ключ, модель, роль</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<div class="theory"><div class="theory-label">Теория</div>
+<p><b>GET и POST.</b> В предыдущей работе отправляли GET-запрос: все данные лежали прямо в адресе, а тело запроса было пустым. POST работает наоборот: адрес короткий, а данные (например, текст вопроса модели) кладут в тело запроса. Сравнение:</p>
+<div class="table-wrap"><table>
+<thead><tr><th></th><th>GET</th><th>POST</th></tr></thead>
+<tbody>
+<tr><td>Где данные</td><td>В адресе, после <code>?</code></td><td>В теле запроса, в поле <code>body</code></td></tr>
+<tr><td>Для чего</td><td>Получить данные</td><td>Отправить данные</td></tr>
+<tr><td>Пример</td><td>Погода, курсы валют</td><td>Вопрос языковой модели</td></tr>
+</tbody>
+</table></div>
+<p><b>Инструменты (function calling).</b> Языковая модель умеет писать тексты, но не умеет ходить в интернет: погоду она сама узнать не может. Поэтому мы описываем ей инструмент: «есть функция <code>get_weather</code>, ей нужен город». Когда модели нужна погода, она не пишет ответ, а возвращает команду: «вызови <code>get_weather</code> с городом Минск». Саму функцию вызываем мы, а не модель: она только выбирает, какой инструмент нужен и с какими аргументами.</p>
+</div>
+<p>В <code>script.js</code> вставьте начало файла. Вместо заглушки в <code>API_KEY</code> впишите свой ключ — кавычки оставьте:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · начало</span><button class="copy-btn">Скопировать</button></div><pre><code>const API_KEY = "sk-or-v1-your-key-here";
+
+// Роутер бесплатных моделей: сам выбирает модель, которая умеет вызывать инструменты
+const MODEL = "openrouter/free";
+// const MODEL = "openai/gpt-oss-120b:free";
+
+const ROLE = "Ты — помощник. Отвечай коротко и по-русски. Если нужна погода — используй инструмент get_weather.";
+
+const inputEl = document.getElementById("questionInput");
+const btnEl = document.getElementById("askBtn");
+const resultEl = document.getElementById("answerResult");</code></pre></div>
+<p>Модель задаётся одной строкой. Активна та строка, которая без <code>//</code>. Чтобы попробовать другую модель, поставьте <code>//</code> перед текущей и уберите его у нужной.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Значение <code>MODEL</code></th><th>Что это</th></tr></thead>
+<tbody>
+<tr><td><code>openrouter/free</code></td><td>Роутер: сам выбирает бесплатную модель, которая умеет вызывать инструменты. Модель каждый раз может быть новой</td></tr>
+<tr><td><code>openai/gpt-oss-120b:free</code></td><td>Конкретная бесплатная модель с поддержкой инструментов. Ответы стабильнее по стилю</td></tr>
+</tbody>
+</table></div>
+<div class="callout warn">Список бесплатных моделей меняется. Если выбранная модель не отвечает, вернитесь к <code>openrouter/free</code> или найдите другую на <code>openrouter.ai/models</code>: нужны модели с пометкой <code>:free</code> и поддержкой инструментов (tools).</div>
+<div class="callout warn">У бесплатных моделей лимит: 20 запросов в минуту и 50 в день на аккаунт, причём запросы с ошибкой тоже считаются. Работайте со своим ключом, не с общим: иначе лимит закончится у всех сразу и начнутся ошибки 429.</div>
+</article>
+<article class="task" id="t4">
+<div class="task-head"><div class="task-num">4</div><h2>Функция getWeather</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<p>В работе №1 функция <code>getWeather</code> брала город из поля ввода и сама рисовала результат на странице. Здесь нужна другая версия: город приходит аргументом, а результат функция не рисует, а возвращает. Добавьте в конец <code>script.js</code>:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · getWeather</span><button class="copy-btn">Скопировать</button></div><pre><code>async function getWeather(city) {
+  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&amp;count=1&amp;language=ru`;
+  const geoResponse = await fetch(geoUrl);
+  const geoData = await geoResponse.json();
+  if (!geoData.results) {
+    throw new Error(`Город «${city}» не найден`);
+  }
+  const lat = geoData.results[0].latitude;
+  const lon = geoData.results[0].longitude;
+
+  const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&amp;longitude=${lon}&amp;current_weather=true`;
+  const weatherResponse = await fetch(weatherUrl);
+  const weatherData = await weatherResponse.json();
+  return {
+    temperature: weatherData.current_weather.temperature,
+    windspeed: weatherData.current_weather.windspeed,
+    weathercode: weatherData.current_weather.weathercode
+  };
+}</code></pre></div>
+<p><code>return</code> отдаёт результат тому, кто функцию вызвал. Показывать его будет другой код — в задании 6. Если город не найден, функция выбрасывает ошибку через <code>throw</code>: её поймает <code>try/catch</code> из задания 6.</p>
+</article>
+<article class="task" id="t5">
+<div class="task-head"><div class="task-num">5</div><h2>Описываем инструмент</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<div class="theory"><div class="theory-label">Теория</div>
+<p>Модель читает описание инструмента и решает по нему три вещи: когда инструмент нужен, как он называется и какие аргументы передать. Описание — обычный объект: <code>type</code> говорит «это функция», <code>name</code> — её имя для модели, <code>description</code> — когда её вызывать, <code>parameters</code> — список аргументов в формате JSON Schema.</p>
+</div>
+<p>Добавьте в конец <code>script.js</code>:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · описание инструмента</span><button class="copy-btn">Скопировать</button></div><pre><code>const weatherTool = {
+  type: "function",
+  function: {
+    name: "get_weather",
+    description: "Узнать текущую погоду в городе: температуру и скорость ветра",
+    parameters: {
+      type: "object",
+      properties: {
+        city: {
+          type: "string",
+          description: "Название города, например Минск"
+        }
+      },
+      required: ["city"]
+    }
+  }
+};</code></pre></div>
+<p>Обратите внимание: в описании инструмент называется <code>get_weather</code> (с подчёркиванием), а функция в коде — <code>getWeather</code>. Это разные имена: первое видит модель, второе — наш код. Свяжем их в следующем задании.</p>
+</article>
+<article class="task" id="t6">
+<div class="task-head"><div class="task-num">6</div><h2>POST-запрос к модели и вывод ответа</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<p>Добавьте в конец <code>script.js</code> три части. Первая — сам запрос к модели:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · запрос к модели</span><button class="copy-btn">Скопировать</button></div><pre><code>async function askAI(question) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        { role: "system", content: ROLE },
+        { role: "user", content: question }
+      ],
+      tools: [weatherTool]
+    })
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Ошибка ${response.status}: ${errorText}`);
+  }
+  return response.json();
+}</code></pre></div>
+<p>Как устроен запрос: <code>method: "POST"</code> превращает GET в POST. В <code>headers</code> передаём ключ и сообщаем серверу, что в теле лежит JSON. В <code>body</code> — само тело: модель, сообщения и список инструментов. Если сервер вернул ошибку, мы читаем её текст через <code>response.text()</code>, чтобы было видно, что именно пошло не так.</p>
+<p>Вторая часть — функции, которые выводят результат на страницу:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · вывод на страницу</span><button class="copy-btn">Скопировать</button></div><pre><code>function show(text, model) {
+  resultEl.className = "result-info";
+  resultEl.innerHTML = "";
+
+  const textEl = document.createElement("div");
+  textEl.className = "text";
+  textEl.textContent = text;
+
+  const noteEl = document.createElement("div");
+  noteEl.className = "model-note";
+  noteEl.textContent = "Ответила модель: " + model;
+
+  resultEl.append(textEl, noteEl);
+}
+
+function weatherText(weather) {
+  const codes = {
+    0: "Ясно", 1: "Малооблачно", 2: "Переменная облачность",
+    3: "Пасмурно", 45: "Туман", 51: "Морось", 53: "Морось", 55: "Сильная морось",
+    61: "Дождь", 63: "Дождь", 65: "Сильный дождь",
+    71: "Снег", 73: "Снег", 75: "Сильный снег",
+    80: "Ливень", 81: "Ливень", 82: "Сильный ливень", 95: "Гроза"
+  };
+  const desc = codes[weather.weathercode] || "Погода без описания";
+  return `${desc}, ${weather.temperature}°C, ветер ${weather.windspeed} км/ч`;
+}</code></pre></div>
+<p><code>textContent</code> вставляет текст как есть: если модель вернёт в ответе HTML-теги, они не выполнятся, а просто покажутся буквами.</p>
+<p>Третья часть — обработка ответа и кнопка:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · обработка ответа</span><button class="copy-btn">Скопировать</button></div><pre><code>async function showAnswer() {
+  const question = inputEl.value.trim();
+  if (!question) return;
+  resultEl.className = "loading";
+  resultEl.textContent = "Ждём ответ...";
+  try {
+    const data = await askAI(question);
+    const message = data.choices[0].message;
+    let text = message.content || "Модель вернула пустой ответ.";
+    if (message.tool_calls) {
+      const call = message.tool_calls[0];
+      const args = JSON.parse(call.function.arguments);
+      if (call.function.name === "get_weather") {
+        const weather = await getWeather(args.city);
+        text = args.city + ": " + weatherText(weather);
+      }
+    }
+    show(text, data.model);
+  } catch (err) {
+    resultEl.className = "error";
+    resultEl.textContent = "Ошибка: " + err.message;
+  }
+}
+
+btnEl.addEventListener("click", showAnswer);
+inputEl.addEventListener("keydown", e =&gt; {
+  if (e.key === "Enter") showAnswer();
+});</code></pre></div>
+<p>Что здесь происходит:</p>
+<ul>
+<li><code>message.tool_calls</code> заполнено, только если модель решила воспользоваться инструментом. Внутри — <code>function.name</code> (какой инструмент) и <code>function.arguments</code> (аргументы). Аргументы приходят строкой, поэтому их распаковывает <code>JSON.parse(...)</code>.</li>
+<li>Имя инструмента мы сравниваем через <code>===</code> и вызываем настоящую функцию <code>getWeather</code>: модель сказала, что и с чем, а выполнили мы.</li>
+<li>Если инструмент не понадобился, <code>text</code> остаётся равным ответу модели — <code>message.content</code>.</li>
+<li><code>try/catch</code> ловит любую ошибку (ключ, лимит, нет интернета, неизвестный город) и показывает её красным блоком.</li>
+<li><code>data.model</code> — подпись внизу ответа: видно, какая модель реально ответила.</li>
+</ul>
+<p>Откройте страницу и спросите: <b>«какая погода в Минске?»</b> — появится строка с температурой и ветром. Потом спросите <b>«расскажите шутку»</b> — модель ответит текстом, без погоды. Модель сама решает, нужен ли инструмент.</p>
+<details class="hint"><summary>Если в консоли ошибка JSON.parse</summary>
+<p>Модель вернула аргументы в неожиданном виде. Откройте консоль (F12, вкладка Console) и прочитайте текст ошибки. Обычно помогает повторить вопрос или сменить модель из таблицы в задании 3.</p>
+</details>
+</article>
+<article class="task" id="t7">
+<div class="task-head"><div class="task-num">7</div><h2>Бонус: второй инструмент — курс валют</h2><label class="done"><input type="checkbox"> Готово</label></div>
+<p>Добавим инструмент из работы №1 — курсы валют Национального банка. Нужно четыре изменения, итоговый файл с ними — ниже, в разделе «Весь итоговый код».</p>
+<p><b>1.</b> Добавьте функцию <code>getRate</code> в конец файла. Параметр <code>parammode=2</code> означает, что код валюты передаётся буквами (USD, EUR):</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · функция курса</span><button class="copy-btn">Скопировать</button></div><pre><code>async function getRate(code) {
+  const url = `https://api.nbrb.by/exrates/rates/${code}?parammode=2`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Валюта «${code}» не найдена`);
+  }
+  const data = await response.json();
+  return {
+    name: data.Cur_Name,
+    rate: data.Cur_OfficialRate,
+    scale: data.Cur_Scale
+  };
+}</code></pre></div>
+<p><b>2.</b> Добавьте описание второго инструмента рядом с <code>weatherTool</code>:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · описание курса</span><button class="copy-btn">Скопировать</button></div><pre><code>const rateTool = {
+  type: "function",
+  function: {
+    name: "get_rate",
+    description: "Узнать официальный курс иностранной валюты к белорусскому рублю",
+    parameters: {
+      type: "object",
+      properties: {
+        code: {
+          type: "string",
+          description: "Буквенный код валюты: USD, EUR, RUB, PLN"
+        }
+      },
+      required: ["code"]
+    }
+  }
+};</code></pre></div>
+<p><b>3.</b> В <code>askAI</code> замените <code>tools: [weatherTool]</code> на <code>tools: [weatherTool, rateTool]</code>. В константе <code>ROLE</code> замените «Если нужна погода — используй инструмент get_weather.» на «Если нужна погода или курс валют — используй инструменты.»</p>
+<p><b>4.</b> В <code>showAnswer</code> замените блок <code>if (message.tool_calls) { ... }</code> на цикл по всем вызовам. Он собирает ответы в список строк, поэтому на странице видны оба результата, если модель вызвала два инструмента:</p>
+<div class="code"><div class="code-bar"><span class="file">script.js · вместо блока if (message.tool_calls)</span><button class="copy-btn">Скопировать</button></div><pre><code><span class="add">    if (message.tool_calls) {</span>
+<span class="add">      const lines = [];</span>
+<span class="add">      for (const call of message.tool_calls) {</span>
+<span class="add">        const args = JSON.parse(call.function.arguments);</span>
+<span class="add">        if (call.function.name === "get_weather") {</span>
+<span class="add">          const weather = await getWeather(args.city);</span>
+<span class="add">          lines.push(args.city + ": " + weatherText(weather));</span>
+<span class="add">        }</span>
+<span class="add">        if (call.function.name === "get_rate") {</span>
+<span class="add">          const rate = await getRate(args.code);</span>
+<span class="add">          lines.push(`${rate.name}: ${rate.rate} BYN за ${rate.scale}`);</span>
+<span class="add">        }</span>
+<span class="add">      }</span>
+<span class="add">      if (lines.length &gt; 0) {</span>
+<span class="add">        text = lines.join("\n");</span>
+<span class="add">      }</span>
+<span class="add">    }</span></code></pre></div>
+<p>Проверьте: <b>«сколько стоит доллар?»</b> — модель вызовет <code>get_rate</code>. <b>«какая погода в Гомеле и сколько стоит евро?»</b> — модель может вызвать оба инструмента, и на странице будут две строки.</p>
+</article>
+<section class="task" id="curious">
+<div class="task-head"><div class="task-num">+</div><h2>Как это делают в настоящих приложениях</h2></div>
+<p>Наш помощник показывает результат функции сам, без второго запроса к модели. В реальных приложениях результат отправляют модели <b>вторым запросом</b> — новым сообщением с ролью <code>tool</code>, — и модель формулирует ответ словами. Так она может сравнить, пересчитать и объяснить данные. Список сообщений для второго запроса выглядит так:</p>
+<div class="code"><div class="code-bar"><span class="file">второй запрос к модели</span><button class="copy-btn">Скопировать</button></div><pre><code>const messages2 = [
+  { role: "system", content: ROLE },
+  { role: "user", content: question },
+  message,
+  { role: "tool", tool_call_id: call.id, content: JSON.stringify(weather) }
+];</code></pre></div>
+<p><code>tool_call_id</code> связывает ответ с тем вызовом, который сделала модель, а в <code>content</code> лежат данные. Получив их, модель ответит, например: «В Минске сейчас минус два, ветрено — одевайтесь теплее».</p>
+</section>
+<section class="task" id="cheat">
+<div class="task-head"><div class="task-num">?</div><h2>Весь итоговый код</h2></div>
+<details class="hint"><summary>Показать весь script.js с двумя инструментами</summary>
+<div class="code"><div class="code-bar"><span class="file">script.js — итог</span><button class="copy-btn">Скопировать</button></div><pre><code>const API_KEY = "sk-or-v1-your-key-here";
+
+// Роутер бесплатных моделей: сам выбирает модель, которая умеет вызывать инструменты
+const MODEL = "openrouter/free";
+// const MODEL = "openai/gpt-oss-120b:free";
+
+<span class="add">const ROLE = "Ты — помощник. Отвечай коротко и по-русски. Если нужна погода или курс валют — используй инструменты.";</span>
+
+const inputEl = document.getElementById("questionInput");
+const btnEl = document.getElementById("askBtn");
+const resultEl = document.getElementById("answerResult");
+
+async function getWeather(city) {
+  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&amp;count=1&amp;language=ru`;
+  const geoResponse = await fetch(geoUrl);
+  const geoData = await geoResponse.json();
+  if (!geoData.results) {
+    throw new Error(`Город «${city}» не найден`);
+  }
+  const lat = geoData.results[0].latitude;
+  const lon = geoData.results[0].longitude;
+
+  const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&amp;longitude=${lon}&amp;current_weather=true`;
+  const weatherResponse = await fetch(weatherUrl);
+  const weatherData = await weatherResponse.json();
+  return {
+    temperature: weatherData.current_weather.temperature,
+    windspeed: weatherData.current_weather.windspeed,
+    weathercode: weatherData.current_weather.weathercode
+  };
+}
+
+<span class="add">async function getRate(code) {</span>
+<span class="add">  const url = `https://api.nbrb.by/exrates/rates/${code}?parammode=2`;</span>
+<span class="add">  const response = await fetch(url);</span>
+<span class="add">  if (!response.ok) {</span>
+<span class="add">    throw new Error(`Валюта «${code}» не найдена`);</span>
+<span class="add">  }</span>
+<span class="add">  const data = await response.json();</span>
+<span class="add">  return {</span>
+<span class="add">    name: data.Cur_Name,</span>
+<span class="add">    rate: data.Cur_OfficialRate,</span>
+<span class="add">    scale: data.Cur_Scale</span>
+<span class="add">  };</span>
+<span class="add">}</span>
+
+const weatherTool = {
+  type: "function",
+  function: {
+    name: "get_weather",
+    description: "Узнать текущую погоду в городе: температуру и скорость ветра",
+    parameters: {
+      type: "object",
+      properties: {
+        city: {
+          type: "string",
+          description: "Название города, например Минск"
+        }
+      },
+      required: ["city"]
+    }
+  }
+};
+
+<span class="add">const rateTool = {</span>
+<span class="add">  type: "function",</span>
+<span class="add">  function: {</span>
+<span class="add">    name: "get_rate",</span>
+<span class="add">    description: "Узнать официальный курс иностранной валюты к белорусскому рублю",</span>
+<span class="add">    parameters: {</span>
+<span class="add">      type: "object",</span>
+<span class="add">      properties: {</span>
+<span class="add">        code: {</span>
+<span class="add">          type: "string",</span>
+<span class="add">          description: "Буквенный код валюты: USD, EUR, RUB, PLN"</span>
+<span class="add">        }</span>
+<span class="add">      },</span>
+<span class="add">      required: ["code"]</span>
+<span class="add">    }</span>
+<span class="add">  }</span>
+<span class="add">};</span>
+
+async function askAI(question) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        { role: "system", content: ROLE },
+        { role: "user", content: question }
+      ],
+<span class="add">      tools: [weatherTool, rateTool]</span>
+    })
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Ошибка ${response.status}: ${errorText}`);
+  }
+  return response.json();
+}
+
+function show(text, model) {
+  resultEl.className = "result-info";
+  resultEl.innerHTML = "";
+
+  const textEl = document.createElement("div");
+  textEl.className = "text";
+  textEl.textContent = text;
+
+  const noteEl = document.createElement("div");
+  noteEl.className = "model-note";
+  noteEl.textContent = "Ответила модель: " + model;
+
+  resultEl.append(textEl, noteEl);
+}
+
+function weatherText(weather) {
+  const codes = {
+    0: "Ясно", 1: "Малооблачно", 2: "Переменная облачность",
+    3: "Пасмурно", 45: "Туман", 51: "Морось", 53: "Морось", 55: "Сильная морось",
+    61: "Дождь", 63: "Дождь", 65: "Сильный дождь",
+    71: "Снег", 73: "Снег", 75: "Сильный снег",
+    80: "Ливень", 81: "Ливень", 82: "Сильный ливень", 95: "Гроза"
+  };
+  const desc = codes[weather.weathercode] || "Погода без описания";
+  return `${desc}, ${weather.temperature}°C, ветер ${weather.windspeed} км/ч`;
+}
+
+async function showAnswer() {
+  const question = inputEl.value.trim();
+  if (!question) return;
+  resultEl.className = "loading";
+  resultEl.textContent = "Ждём ответ...";
+  try {
+    const data = await askAI(question);
+    const message = data.choices[0].message;
+    let text = message.content || "Модель вернула пустой ответ.";
+<span class="add">    if (message.tool_calls) {</span>
+<span class="add">      const lines = [];</span>
+<span class="add">      for (const call of message.tool_calls) {</span>
+<span class="add">        const args = JSON.parse(call.function.arguments);</span>
+<span class="add">        if (call.function.name === "get_weather") {</span>
+<span class="add">          const weather = await getWeather(args.city);</span>
+<span class="add">          lines.push(args.city + ": " + weatherText(weather));</span>
+<span class="add">        }</span>
+<span class="add">        if (call.function.name === "get_rate") {</span>
+<span class="add">          const rate = await getRate(args.code);</span>
+<span class="add">          lines.push(`${rate.name}: ${rate.rate} BYN за ${rate.scale}`);</span>
+<span class="add">        }</span>
+<span class="add">      }</span>
+<span class="add">      if (lines.length &gt; 0) {</span>
+<span class="add">        text = lines.join("\n");</span>
+<span class="add">      }</span>
+<span class="add">    }</span>
+    show(text, data.model);
+  } catch (err) {
+    resultEl.className = "error";
+    resultEl.textContent = "Ошибка: " + err.message;
+  }
+}
+
+btnEl.addEventListener("click", showAnswer);
+inputEl.addEventListener("keydown", e =&gt; {
+  if (e.key === "Enter") showAnswer();
+});</code></pre></div>
+</details>
+<p>Зелёным подсвечено то, что добавилось в бонусном задании 7 по сравнению с версией «только погода».</p>
+</section>
+<section class="task" id="errors">
+<div class="task-head"><div class="task-num">!</div><h2>Если что-то пошло не так</h2></div>
+<p>Страница показывает красный блок «Ошибка: …» с текстом причины. Если страница молчит или висит на «Ждём ответ...», откройте консоль: F12, вкладка Console.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Что видим</th><th>Что сделать</th></tr></thead>
+<tbody>
+<tr><td>Ошибка 401</td><td>Ключ неверный: скопирован не полностью или с пробелами. Проверьте строку <code>API_KEY</code></td></tr>
+<tr><td>Ошибка 404 и «No endpoints found»</td><td>Либо модель убрали из бесплатных, либо в <code>openrouter.ai/settings/privacy</code> не разрешены бесплатные модели. Верните <code>MODEL = "openrouter/free"</code> и проверьте настройку</td></tr>
+<tr><td>Ошибка 429</td><td>Лимит бесплатных моделей исчерпан (20 запросов в минуту, 50 в день). Подождите минуту, а если закончился дневной лимит — до следующих суток</td></tr>
+<tr><td>Cannot convert argument to a ByteString</td><td>В <code>API_KEY</code> остались русские буквы или лишние символы. Вставьте ключ целиком, как он выдан</td></tr>
+<tr><td>Failed to fetch</td><td>Нет интернета или адрес написан с ошибкой — проверьте адрес OpenRouter в <code>askAI</code></td></tr>
+<tr><td>Город «…» не найден</td><td>Такого города нет в базе Open-Meteo. Попробуйте другое написание, например «Минск»</td></tr>
+<tr><td>Отвечает текстом вместо погоды</td><td>Модель решила, что инструмент не нужен, или не умеет их вызывать. Спросите точнее («какая погода в Минске?») или смените модель</td></tr>
+<tr><td>Всегда «Ждём ответ...»</td><td>Откройте консоль (F12, вкладка Console) — там текст ошибки в коде. Чаще всего это опечатка или пропущенная скобка</td></tr>
+</tbody>
+</table></div>
+</section>
+
+</main>
+
+<script>
+document.querySelectorAll(".copy-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var pre = btn.closest(".code").querySelector("pre");
+    navigator.clipboard.writeText(pre.innerText).then(function () {
+      var old = btn.textContent;
+      btn.textContent = "Скопировано";
+      setTimeout(function () { btn.textContent = old; }, 1200);
+    });
+  });
+});
+var KEY = "praktika2done";
+var boxes = [].slice.call(document.querySelectorAll(".done input"));
+var saved = [];
+try { saved = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) {}
+boxes.forEach(function (b, i) {
+  b.checked = saved.indexOf(i) !== -1;
+  b.addEventListener("change", function () {
+    var arr = [];
+    boxes.forEach(function (x, j) { if (x.checked) arr.push(j); });
+    try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
+  });
+});
+</script>
+</body>
+</html>
